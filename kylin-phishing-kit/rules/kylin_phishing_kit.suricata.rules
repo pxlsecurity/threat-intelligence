@@ -1,0 +1,13 @@
+# Kylin phishing kit — PXLSec, 2026-11-27. TLP:CLEAR.
+# These match decrypted HTTP (a TLS-inspecting proxy or sandbox). Lure traffic is HTTPS, so on a plain
+# network tap only the DNS/SNI indicators in the IOC lists apply.
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"PXLSEC Kylin phishing kit - visitor bootstrap request"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"/api/visitor/bootstrap"; startswith; http.request_body; content:"admissionToken"; classtype:social-engineering; reference:url,pxlsec.com/blog; sid:9920001; rev:1;)
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"PXLSEC Kylin phishing kit - anti-red guard challenge"; flow:established,to_server; http.uri; content:"/api/visitor/access/"; startswith; pcre:"/^\/api\/visitor\/access\/(challenge|verify)/"; classtype:social-engineering; sid:9920002; rev:1;)
+
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"PXLSEC Kylin phishing kit - runtime script request"; flow:established,to_server; http.method; content:"GET"; http.uri; content:"/runtime/kylin-client.js"; startswith; classtype:social-engineering; sid:9920003; rev:1;)
+
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"PXLSEC Kylin phishing kit - backend response headers (GoFrame behind Caddy with request id)"; flow:established,to_client; http.header; content:"Via|3a 20|1.1 Caddy"; nocase; content:"X-Request-Id|3a 20|req_"; nocase; content:"Trace-Id|3a 20|"; nocase; classtype:social-engineering; sid:9920004; rev:1;)
+
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"PXLSEC Kylin phishing kit - admission gate page body"; flow:established,to_client; file.data; content:"browser-integrity-probe"; content:"/api/visitor/bootstrap"; distance:0; classtype:social-engineering; sid:9920005; rev:1;)
